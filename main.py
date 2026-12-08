@@ -161,7 +161,7 @@ def main(page: ft.Page):
 
         def check_password(e=None):
             if password_input.value == SETTINGS_PASSWORD:
-                page.close(password_dialog)
+                page.pop_dialog()
                 show_settings_dialog()
             else:
                 error_text.value = "رمز عبور اشتباه است!"
@@ -183,7 +183,7 @@ def main(page: ft.Page):
             ),
             actions=[
                 ft.Button("تأیید", bgcolor=C["primary"], color="white", on_click=check_password),
-                ft.TextButton("انصراف", on_click=lambda e: page.close(password_dialog)),
+                ft.TextButton("انصراف", on_click=lambda e: page.pop_dialog()),
             ],
             actions_alignment=ft.MainAxisAlignment.CENTER,
         )
@@ -192,7 +192,7 @@ def main(page: ft.Page):
     def show_settings_dialog():
         def set_mode(mode):
             settings_mode[0] = mode
-            page.close(settings_dialog)
+            page.pop_dialog()
             update_percent_row()
             render_students()
 
@@ -209,7 +209,7 @@ def main(page: ft.Page):
                 tight=True,
                 spacing=10,
             ),
-            actions=[ft.TextButton("بستن", on_click=lambda _: page.close(settings_dialog))],
+            actions=[ft.TextButton("بستن", on_click=lambda _: page.pop_dialog())],
         )
         page.show_dialog(settings_dialog)
 
@@ -233,7 +233,7 @@ def main(page: ft.Page):
                 page.snack_bar.open = True
                 page.update()
                 return
-            page.close(dialog)
+            page.pop_dialog()
 
         list_col = ft.Column(scroll=ft.ScrollMode.AUTO, height=400)
         for s in classes[cls]:
@@ -282,11 +282,11 @@ def main(page: ft.Page):
         def save_and_pick(e):
             if stars_val[0] > 0:
                 teacher_stars[cls][prev_winner] = stars_val[0]
-            page.close(dialog)
+            page.pop_dialog()
             do_pick(cls)
 
         def skip(e):
-            page.close(dialog)
+            page.pop_dialog()
             do_pick(cls)
 
         dialog = ft.AlertDialog(
