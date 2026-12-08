@@ -4,7 +4,7 @@ import secrets
 import asyncio
 
 # ================================================================
-# 🎨 پالت رنگی (دقیقاً مثل نسخه Tkinter)
+# 🎨 پالت رنگی
 # ================================================================
 C = {
     "bg": "#fff7ed", "surface": "#ffffff", "surface_alt": "#fff1e6",
@@ -59,7 +59,7 @@ def main(page: ft.Page):
     manual_weights = {cls: {s: 100 for s in classes[cls]} for cls in classes}
     teacher_stars = {cls: {s: 0 for s in classes[cls]} for cls in classes}
     is_spinning = [False]
-    SETTINGS_PASSWORD = "1234"
+    SETTINGS_PASSWORD = "1234"  # <--- رمز عبور اینجاست
 
     # --- توابع کمکی ---
     def hex_to_rgb(h):
@@ -158,10 +158,14 @@ def main(page: ft.Page):
             text_align=ft.TextAlign.CENTER,
         )
         error_text = ft.Text("", color=C["danger"], size=12)
+        
+        # متغیر برای دسترسی به دیالوگ در تابع داخلی
+        settings_dialog = None
 
         def check_password(e=None):
+            nonlocal settings_dialog
             if password_input.value == SETTINGS_PASSWORD:
-                page.pop_dialog()
+                page.close(password_dialog)
                 show_settings_dialog()
             else:
                 error_text.value = "رمز عبور اشتباه است!"
@@ -183,7 +187,7 @@ def main(page: ft.Page):
             ),
             actions=[
                 ft.Button("تأیید", bgcolor=C["primary"], color="white", on_click=check_password),
-                ft.TextButton("انصراف", on_click=lambda e: page.pop_dialog()),
+                ft.TextButton("انصراف", on_click=lambda e: page.close(password_dialog)),
             ],
             actions_alignment=ft.MainAxisAlignment.CENTER,
         )
@@ -192,7 +196,7 @@ def main(page: ft.Page):
     def show_settings_dialog():
         def set_mode(mode):
             settings_mode[0] = mode
-            page.pop_dialog()
+            page.close(settings_dialog)
             update_percent_row()
             render_students()
 
@@ -209,7 +213,7 @@ def main(page: ft.Page):
                 tight=True,
                 spacing=10,
             ),
-            actions=[ft.TextButton("بستن", on_click=lambda _: page.pop_dialog())],
+            actions=[ft.TextButton("بستن", on_click=lambda _: page.close(settings_dialog))],
         )
         page.show_dialog(settings_dialog)
 
@@ -233,7 +237,7 @@ def main(page: ft.Page):
                 page.snack_bar.open = True
                 page.update()
                 return
-            page.pop_dialog()
+            page.close(dialog)
 
         list_col = ft.Column(scroll=ft.ScrollMode.AUTO, height=400)
         for s in classes[cls]:
@@ -282,11 +286,11 @@ def main(page: ft.Page):
         def save_and_pick(e):
             if stars_val[0] > 0:
                 teacher_stars[cls][prev_winner] = stars_val[0]
-            page.pop_dialog()
+            page.close(dialog)
             do_pick(cls)
 
         def skip(e):
-            page.pop_dialog()
+            page.close(dialog)
             do_pick(cls)
 
         dialog = ft.AlertDialog(
