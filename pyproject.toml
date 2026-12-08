@@ -1,5 +1,5 @@
 [project]
-name = "my-app"
+name = "random_picker"
 version = "1.0.0"
 dependencies = ["flet"]
 [tool.flet]
