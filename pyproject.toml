@@ -1,6 +1,0 @@
-[project]
-name = "random_picker"
-version = "1.0.0"
-dependencies = ["flet"]
-[tool.flet]
-product = "انتخاب تصادفی"
