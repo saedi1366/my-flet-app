@@ -1,12 +1,7 @@
 [project]
 name = "random-picker"
 version = "1.0.0"
-description = "برنامه انتخاب تصادفی دانش‌آموزان"
-dependencies = [
-    "flet"
-]
+dependencies = ["flet"]
 
 [tool.flet]
 product = "انتخاب تصادفی"
-company = "MyCompany"
-copyright = "Copyright (C) 2025 MyCompany"
