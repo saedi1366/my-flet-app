@@ -59,7 +59,7 @@ def main(page: ft.Page):
     manual_weights = {cls: {s: 100 for s in classes[cls]} for cls in classes}
     teacher_stars = {cls: {s: 0 for s in classes[cls]} for cls in classes}
     is_spinning = [False]
-    SETTINGS_PASSWORD = "1234"  # <--- رمز عبور اینجاست
+    SETTINGS_PASSWORD = "1234"
 
     # --- توابع کمکی ---
     def hex_to_rgb(h):
@@ -135,10 +135,15 @@ def main(page: ft.Page):
         last_winners[cls] = None
         delete_btn.visible = False
         result_text.value = ""
+        
+        # بازگردانی لیست به حالت اولیه
         classes[cls] = list(original_order[cls])
-        for s in classes[cls]:
-            manual_weights[cls][s] = 100
-            teacher_stars[cls][s] = 0
+        
+        # بازسازی دیکشنری‌های وابسته بر اساس لیست جدید
+        check_vars[cls] = {s: False for s in classes[cls]}
+        manual_weights[cls] = {s: 100 for s in classes[cls]}
+        teacher_stars[cls] = {s: 0 for s in classes[cls]}
+        
         settings_mode[0] = "normal"
         update_percent_row()
         render_students()
@@ -159,13 +164,9 @@ def main(page: ft.Page):
         )
         error_text = ft.Text("", color=C["danger"], size=12)
         
-        # متغیر برای دسترسی به دیالوگ در تابع داخلی
-        settings_dialog = None
-
         def check_password(e=None):
-            nonlocal settings_dialog
             if password_input.value == SETTINGS_PASSWORD:
-                page.close(password_dialog)
+                page.pop_dialog()
                 show_settings_dialog()
             else:
                 error_text.value = "رمز عبور اشتباه است!"
@@ -187,16 +188,15 @@ def main(page: ft.Page):
             ),
             actions=[
                 ft.Button("تأیید", bgcolor=C["primary"], color="white", on_click=check_password),
-                ft.TextButton("انصراف", on_click=lambda e: page.close(password_dialog)),
+                ft.TextButton("انصراف", on_click=lambda e: page.pop_dialog()),
             ],
             actions_alignment=ft.MainAxisAlignment.CENTER,
         )
         page.show_dialog(password_dialog)
-
     def show_settings_dialog():
         def set_mode(mode):
             settings_mode[0] = mode
-            page.close(settings_dialog)
+            page.pop_dialog()
             update_percent_row()
             render_students()
 
@@ -209,14 +209,95 @@ def main(page: ft.Page):
                     ft.Button("💯 اولویت بر اساس توانایی (درصد)", bgcolor=C["primary"], color="white", width=300, on_click=lambda _: set_mode("manual_percent")),
                     ft.Button("⭐ اولویت بر اساس انتخاب معلم (ستاره)", bgcolor=C["accent"], color="white", width=300, on_click=lambda _: set_mode("teacher_stars")),
                     ft.Button("🔙 حالت عادی (بدون اولویت)", bgcolor=C["surface_alt"], color=C["text_mid"], width=300, on_click=lambda _: set_mode("normal")),
+                    ft.Divider(color=C["border"]),
+                    ft.Button("📝 ویرایش لیست دانش‌آموزان", bgcolor=C["surface_alt"], color=C["text"], width=300, on_click=lambda _: open_edit_students_dialog()),
                 ],
                 tight=True,
                 spacing=10,
             ),
-            actions=[ft.TextButton("بستن", on_click=lambda _: page.close(settings_dialog))],
+            actions=[ft.TextButton("بستن", on_click=lambda _: page.pop_dialog())],
         )
         page.show_dialog(settings_dialog)
 
+    def open_edit_students_dialog():
+        cls = current_class[0]
+        students_list = classes[cls]
+        
+        # یک لیست از فیلدهای متنی برای هر دانش‌آموز
+        entries = []
+        list_col = ft.Column(scroll=ft.ScrollMode.AUTO, height=400)
+
+        for i, s in enumerate(students_list):
+            tf = ft.TextField(value=s, expand=True, text_align=ft.TextAlign.RIGHT)
+            delete_btn = ft.IconButton(
+                icon=ft.Icons.DELETE, 
+                icon_color=C["danger"], 
+                on_click=lambda e, idx=i: delete_student(idx, entries, list_col)
+            )
+            row = ft.Row([tf, delete_btn], alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
+            entries.append(tf)
+            list_col.controls.append(row)
+
+        def add_student(e):
+            new_tf = ft.TextField(value="", expand=True, text_align=ft.TextAlign.RIGHT, hint_text="نام جدید")
+            entries.append(new_tf)
+            idx = len(entries) - 1
+            delete_btn = ft.IconButton(
+                icon=ft.Icons.DELETE, 
+                icon_color=C["danger"], 
+                on_click=lambda e, idx=idx: delete_student(idx, entries, list_col)
+            )
+            row = ft.Row([new_tf, delete_btn], alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
+            list_col.controls.append(row)
+            page.update()
+
+        def delete_student(idx, entries_ref, list_col_ref):
+            if 0 <= idx < len(entries_ref) and idx < len(list_col_ref.controls):
+                entries_ref.pop(idx)
+                list_col_ref.controls.pop(idx)
+                # به‌روزرسانی اندیس دکمه‌های حذف برای عناصر باقی‌مانده
+                for i, row in enumerate(list_col_ref.controls):
+                    if len(row.controls) > 1:
+                        row.controls[1].on_click = lambda e, idx=i: delete_student(idx, entries_ref, list_col_ref)
+                page.update()
+
+        def save_students(e):
+            new_list = []
+            for tf in entries:
+                if tf.value.strip():
+                    new_list.append(tf.value.strip())
+            
+            if not new_list:
+                page.snack_bar = ft.SnackBar(ft.Text("لیست نمی‌تواند خالی باشد!"))
+                page.snack_bar.open = True
+                page.update()
+                return
+
+            classes[cls] = new_list
+            original_order[cls] = list(new_list)  # <--- این خط اضافه شد
+
+            check_vars[cls] = {s: check_vars[cls].get(s, False) for s in new_list}
+            manual_weights[cls] = {s: manual_weights[cls].get(s, 100) for s in new_list}
+            teacher_stars[cls] = {s: teacher_stars[cls].get(s, 0) for s in new_list}
+            
+            page.pop_dialog()
+            render_students()
+            page.snack_bar = ft.SnackBar(ft.Text("✅ لیست با موفقیت ویرایش شد."))
+            page.snack_bar.open = True
+            page.update()
+        dialog = ft.AlertDialog(
+            title=ft.Text(f"📝 ویرایش لیست - {cls}"),
+            content=ft.Column([
+                list_col,
+                ft.Button("➕ افزودن دانش‌آموز", on_click=add_student, bgcolor=C["primary"], color="white", width=300),
+            ], spacing=10),
+            actions=[
+                ft.Button("💾 ذخیره تغییرات", bgcolor=C["success"], color="white", on_click=save_students),
+                ft.TextButton("لغو", on_click=lambda _: page.pop_dialog()),
+            ]
+        )
+        page.show_dialog(dialog)    
+    
     # --- تنظیم درصدها ---
     def open_manual_percent(e):
         cls = current_class[0]
@@ -237,7 +318,7 @@ def main(page: ft.Page):
                 page.snack_bar.open = True
                 page.update()
                 return
-            page.close(dialog)
+            page.pop_dialog()
 
         list_col = ft.Column(scroll=ft.ScrollMode.AUTO, height=400)
         for s in classes[cls]:
@@ -286,11 +367,11 @@ def main(page: ft.Page):
         def save_and_pick(e):
             if stars_val[0] > 0:
                 teacher_stars[cls][prev_winner] = stars_val[0]
-            page.close(dialog)
+            page.pop_dialog()
             do_pick(cls)
 
         def skip(e):
-            page.close(dialog)
+            page.pop_dialog()
             do_pick(cls)
 
         dialog = ft.AlertDialog(
