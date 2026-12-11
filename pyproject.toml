@@ -1,7 +1,10 @@
 [project]
 name = "random-picker"
 version = "1.0.0"
-dependencies = ["flet"]
+dependencies = [
+    "flet",
+    "jdatetime"
+]
 
 [tool.flet]
 product = "انتخاب تصادفی"
